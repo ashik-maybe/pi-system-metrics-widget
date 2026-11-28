@@ -54,7 +54,17 @@ export default function (pi: ExtensionAPI) {
       const totRow = muted(theme, `     TOT  ↓ ${formatBytes(s?.rx ?? 0)}  ↑ ${formatBytes(s?.tx ?? 0)}`)
       const dskRow = metricColor(theme, `DSK  ${formatPercentPadded(s?.diskPercent ?? null)}${thresholdCue(s?.diskPercent ?? null)} ${makeBar(s?.diskPercent ?? null)}`, s?.diskPercent ?? null)
       const dskDetail = muted(theme, `     ${formatBytes(s?.diskUsed ?? 0)} / ${formatBytes(s?.diskTotal ?? 0)}`)
-      return [cpuRow, cpuTemp, memRow, memDetail, netRow, totRow, dskRow, dskDetail]
+      const lines = [cpuRow, cpuTemp, memRow, memDetail, netRow, totRow, dskRow, dskDetail]
+      if (currentConfig.gpu) {
+        if (snapshot?.gpuReason && snapshot.gpuReason !== "disabled") {
+          lines.push(muted(theme, `GPU  -- (${shortReason(snapshot.gpuReason)})`))
+        } else {
+          lines.push(metricColor(theme, `GPU  ${formatPercentPadded(snapshot?.gpuUtil ?? null)}${thresholdCue(snapshot?.gpuUtil ?? null)} ${makeBar(snapshot?.gpuUtil ?? null)}`, snapshot?.gpuUtil ?? null))
+          lines.push(heatColor(theme, `     TEMP ${formatTemp(snapshot?.gpuTempC ?? null, currentConfig.temperatureUnit)}${tempCue(snapshot?.gpuTempC)}`, snapshot?.gpuTempC ?? null))
+          lines.push(muted(theme, `     VRAM ${formatBytes(snapshot?.gpuMemUsed ?? 0)} / ${formatBytes(snapshot?.gpuMemTotal ?? 0)}`))
+        }
+      }
+      return lines
     }
 
     const update = () => {
