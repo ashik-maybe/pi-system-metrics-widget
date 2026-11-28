@@ -1,6 +1,6 @@
 # Pi System Metrics Widget
 
-This extension shows CPU, memory, network, disk, and temperature in a native Pi widget below the editor.
+This extension shows CPU, memory, network, disk, and temperature in a native Pi widget above the editor.
 
 ## Features
 
@@ -17,7 +17,7 @@ pi install git:github.com/ashik-maybe/pi-system-metrics-widget
 
 ## Use
 
-Open Pi. A one-line summary appears below the editor. Run `/sysmetrics` to expand the full widget. Run it again to collapse.
+Open Pi. A one-line summary appears above the editor. Run `/sysmetrics` to expand the full widget. Run it again to collapse.
 
 ## Configuration
 
