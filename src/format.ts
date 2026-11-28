@@ -68,3 +68,16 @@ export function shortReason(reason: string | null | undefined): string {
   if (reason == null || reason === "") return ""
   return reason.replace(" only", "")
 }
+
+export function formatCompactBytes(bytes: number | null | undefined): string {
+  if (bytes == null || !Number.isFinite(bytes)) return "--"
+  const units = ["B", "K", "M", "G", "T"]
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  if (unit === 0) return `${Math.round(value)}B`
+  return `${value.toFixed(1)}${units[unit]}`
+}

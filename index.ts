@@ -2,7 +2,6 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { createMetricsCollector } from "./src/metrics"
 import { loadConfig, saveConfig } from "./src/config"
 import {
-  formatBytes,
   formatRate,
   formatPercentPadded,
   thresholdCue,
@@ -11,8 +10,9 @@ import {
   tempCue,
   shortReason,
   formatShortPercent,
+  formatCompactBytes,
 } from "./src/format"
-import { metricColor, heatColor, muted, accent } from "./src/theme"
+import { metricColor, heatColor, muted, accent, dim } from "./src/theme"
 import type { Snapshot } from "./src/types"
 
 let refresh: (() => void) | undefined
@@ -50,24 +50,29 @@ export default function (pi: ExtensionAPI) {
         ]
       }
       const s = snapshot
-      const cpuRow = metricColor(theme, `CPU  ${formatPercentPadded(s?.cpuPercent ?? null)}${thresholdCue(s?.cpuPercent ?? null)} ${makeBar(s?.cpuPercent ?? null)}`, s?.cpuPercent ?? null)
-      const cpuTemp = s?.tempReason == null
-        ? heatColor(theme, `     TEMP ${formatTemp(s?.tempC ?? null, currentConfig.temperatureUnit)}${tempCue(s?.tempC)}`, s?.tempC ?? null)
-        : muted(theme, `     TEMP -- (${shortReason(s?.tempReason)})`)
-      const memRow = metricColor(theme, `MEM  ${formatPercentPadded(s?.memPercent ?? null)}${thresholdCue(s?.memPercent ?? null)} ${makeBar(s?.memPercent ?? null)}`, s?.memPercent ?? null)
-      const memDetail = muted(theme, `     ${formatBytes(s?.memUsed ?? 0)} / ${formatBytes(s?.memTotal ?? 0)}`)
-      const netRow = accent(theme, s?.networkReason ? `NET  -- (${shortReason(s?.networkReason)})` : `NET  ↓ ${formatRate(s?.rxRate ?? null)}  ↑ ${formatRate(s?.txRate ?? null)}`)
-      const totRow = muted(theme, `     TOT  ↓ ${formatBytes(s?.rx ?? 0)}  ↑ ${formatBytes(s?.tx ?? 0)}`)
-      const dskRow = metricColor(theme, `DSK  ${formatPercentPadded(s?.diskPercent ?? null)}${thresholdCue(s?.diskPercent ?? null)} ${makeBar(s?.diskPercent ?? null)}`, s?.diskPercent ?? null)
-      const dskDetail = muted(theme, `     ${formatBytes(s?.diskUsed ?? 0)} / ${formatBytes(s?.diskTotal ?? 0)}`)
-      const lines = [cpuRow, cpuTemp, memRow, memDetail, netRow, totRow, dskRow, dskDetail]
+      const sep = dim(theme, " │ ")
+      const cpuCell = metricColor(theme, `CPU ${formatPercentPadded(s?.cpuPercent ?? null)}${thresholdCue(s?.cpuPercent ?? null)} ${makeBar(s?.cpuPercent ?? null, 6)}`, s?.cpuPercent ?? null)
+        + (s?.tempReason == null
+          ? heatColor(theme, ` ${formatTemp(s?.tempC ?? null, currentConfig.temperatureUnit)}${tempCue(s?.tempC)}`, s?.tempC ?? null)
+          : muted(theme, ` --(${shortReason(s?.tempReason)})`))
+      const memCell = metricColor(theme, `MEM ${formatPercentPadded(s?.memPercent ?? null)}${thresholdCue(s?.memPercent ?? null)} ${makeBar(s?.memPercent ?? null, 6)}`, s?.memPercent ?? null)
+      const dskCell = metricColor(theme, `DSK ${formatPercentPadded(s?.diskPercent ?? null)}${thresholdCue(s?.diskPercent ?? null)} ${makeBar(s?.diskPercent ?? null, 6)}`, s?.diskPercent ?? null)
+      const line1 = [cpuCell, memCell, dskCell].join(sep)
+
+      const ramCell = muted(theme, `RAM ${formatCompactBytes(s?.memUsed ?? 0)}/${formatCompactBytes(s?.memTotal ?? 0)}`)
+      const netCell = accent(theme, s?.networkReason ? `NET --(${shortReason(s?.networkReason)})` : `NET ↓${formatRate(s?.rxRate ?? null)} ↑${formatRate(s?.txRate ?? null)}`)
+      const totCell = muted(theme, `TOT ↓${formatCompactBytes(s?.rx ?? 0)} ↑${formatCompactBytes(s?.tx ?? 0)}`)
+      const line2 = [ramCell, netCell, totCell].join(sep)
+
+      const lines = [line1, line2]
       if (currentConfig.gpu) {
-        if (snapshot?.gpuReason && snapshot.gpuReason !== "disabled") {
-          lines.push(muted(theme, `GPU  -- (${shortReason(snapshot.gpuReason)})`))
+        if (s?.gpuReason && s.gpuReason !== "disabled") {
+          lines.push(muted(theme, `GPU --(${shortReason(s.gpuReason)})`))
         } else {
-          lines.push(metricColor(theme, `GPU  ${formatPercentPadded(snapshot?.gpuUtil ?? null)}${thresholdCue(snapshot?.gpuUtil ?? null)} ${makeBar(snapshot?.gpuUtil ?? null)}`, snapshot?.gpuUtil ?? null))
-          lines.push(heatColor(theme, `     TEMP ${formatTemp(snapshot?.gpuTempC ?? null, currentConfig.temperatureUnit)}${tempCue(snapshot?.gpuTempC)}`, snapshot?.gpuTempC ?? null))
-          lines.push(muted(theme, `     VRAM ${formatBytes(snapshot?.gpuMemUsed ?? 0)} / ${formatBytes(snapshot?.gpuMemTotal ?? 0)}`))
+          const gpuCell = metricColor(theme, `GPU ${formatPercentPadded(s?.gpuUtil ?? null)}${thresholdCue(s?.gpuUtil ?? null)} ${makeBar(s?.gpuUtil ?? null, 6)}`, s?.gpuUtil ?? null)
+            + heatColor(theme, ` ${formatTemp(s?.gpuTempC ?? null, currentConfig.temperatureUnit)}${tempCue(s?.gpuTempC)}`, s?.gpuTempC ?? null)
+          const vramCell = muted(theme, `VRAM ${formatCompactBytes(s?.gpuMemUsed ?? 0)}/${formatCompactBytes(s?.gpuMemTotal ?? 0)}`)
+          lines.push([gpuCell, vramCell].join(sep))
         }
       }
       return lines

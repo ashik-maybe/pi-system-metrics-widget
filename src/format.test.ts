@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { formatBytes, formatPercent, formatPercentPadded, formatRate, formatShortPercent, formatTemp, makeBar, shortReason, tempCue, thresholdCue } from "./format"
+import { formatBytes, formatCompactBytes, formatPercent, formatPercentPadded, formatRate, formatShortPercent, formatTemp, makeBar, shortReason, tempCue, thresholdCue } from "./format"
 describe("format", () => {
   it("formatBytes(0) returns \"0 B\"", () => {
     expect(formatBytes(0)).toBe("0 B")
@@ -128,5 +128,21 @@ describe("format", () => {
 
   it("shortReason(null) returns \"\"", () => {
     expect(shortReason(null)).toBe("")
+  })
+
+  it("formatCompactBytes(0) returns \"0B\"", () => {
+    expect(formatCompactBytes(0)).toBe("0B")
+  })
+
+  it("formatCompactBytes(1024) returns \"1.0K\"", () => {
+    expect(formatCompactBytes(1024)).toBe("1.0K")
+  })
+
+  it("formatCompactBytes(1024 * 1024 * 1024 * 4.6) returns \"4.6G\"", () => {
+    expect(formatCompactBytes(1024 * 1024 * 1024 * 4.6)).toBe("4.6G")
+  })
+
+  it("formatCompactBytes(null) returns \"--\"", () => {
+    expect(formatCompactBytes(null)).toBe("--")
   })
 })
