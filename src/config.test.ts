@@ -17,7 +17,7 @@ describe("config", () => {
     expect(parseConfig("not json")).toEqual({
       temperatureUnit: "celsius",
       gpu: false,
-      collapsed: false,
+      collapsed: true,
     });
   });
 
@@ -25,7 +25,7 @@ describe("config", () => {
     expect(parseConfig("{}")).toEqual({
       temperatureUnit: "celsius",
       gpu: false,
-      collapsed: false,
+      collapsed: true,
     });
   });
 

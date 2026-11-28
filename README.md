@@ -4,9 +4,10 @@ This extension shows CPU, memory, network, disk, and temperature in a native Pi 
 
 ## Features
 
-- `CPU package temperature with a 10-second cache.`
-- `Opt-in GPU utilization, temperature, and VRAM. Off by default.`
-- `Temperature cues use ! at 80 degrees Celsius and !! at 95 degrees Celsius.`
+- CPU package temperature with a 10-second cache.
+- Opt-in GPU utilization, temperature, and VRAM. Off by default.
+- Temperature cues use ! at 80 degrees Celsius and !! at 95 degrees Celsius.
+- Collapsed by default. One live summary line keeps the editor tall.
 
 ## Install
 
@@ -16,7 +17,7 @@ pi install git:github.com/ashik-maybe/pi-system-metrics-widget
 
 ## Use
 
-Open Pi. The widget appears below the editor. Run `/sysmetrics` to toggle it.
+Open Pi. A one-line summary appears below the editor. Run `/sysmetrics` to expand the full widget. Run it again to collapse.
 
 ## Configuration
 
@@ -26,7 +27,7 @@ The extension reads one JSON file at session start.
 {
   "temperatureUnit": "celsius",
   "gpu": false,
-  "collapsed": false
+  "collapsed": true
 }
 ```
 

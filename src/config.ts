@@ -11,7 +11,7 @@ export type MetricConfig = {
 export const DEFAULT_CONFIG: MetricConfig = {
   temperatureUnit: "celsius",
   gpu: false,
-  collapsed: false,
+  collapsed: true,
 };
 
 export function configPath(): string {
@@ -22,9 +22,9 @@ export function configPath(): string {
 export function parseConfig(text: string): MetricConfig {
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    const temperatureUnit = parsed.temperatureUnit === "fahrenheit" ? "fahrenheit" : "celsius";
-    const gpu = parsed.gpu === true;
-    const collapsed = parsed.collapsed === true;
+    const temperatureUnit = parsed.temperatureUnit === "fahrenheit" ? "fahrenheit" : DEFAULT_CONFIG.temperatureUnit;
+    const gpu = typeof parsed.gpu === "boolean" ? parsed.gpu : DEFAULT_CONFIG.gpu;
+    const collapsed = typeof parsed.collapsed === "boolean" ? parsed.collapsed : DEFAULT_CONFIG.collapsed;
     return { temperatureUnit, gpu, collapsed };
   } catch {
     return DEFAULT_CONFIG;

@@ -18,6 +18,7 @@ import type { Snapshot } from "./src/types"
 let refresh: (() => void) | undefined
 let collapsed = false
 let currentConfig = loadConfig()
+let ticks = 0
 
 export default function (pi: ExtensionAPI) {
   let timer: ReturnType<typeof setInterval> | undefined
@@ -41,7 +42,12 @@ export default function (pi: ExtensionAPI) {
 
     const render = (theme: any) => {
       if (collapsed) {
-        return muted(theme, `C${formatShortPercent(snapshot?.cpuPercent ?? null)} M${formatShortPercent(snapshot?.memPercent ?? null)} D${formatShortPercent(snapshot?.diskPercent ?? null)}`)
+        const temp = snapshot?.tempReason == null
+          ? heatColor(theme, `${formatTemp(snapshot?.tempC ?? null, currentConfig.temperatureUnit)}${tempCue(snapshot?.tempC)}`, snapshot?.tempC ?? null)
+          : muted(theme, `--(${shortReason(snapshot?.tempReason)})`)
+        return [
+          muted(theme, `SYS  C${formatShortPercent(snapshot?.cpuPercent ?? null)} M${formatShortPercent(snapshot?.memPercent ?? null)} D${formatShortPercent(snapshot?.diskPercent ?? null)}  ↓${formatRate(snapshot?.rxRate ?? null)} ↑${formatRate(snapshot?.txRate ?? null)}  `) + temp + muted(theme, "  /sysmetrics"),
+        ]
       }
       const s = snapshot
       const cpuRow = metricColor(theme, `CPU  ${formatPercentPadded(s?.cpuPercent ?? null)}${thresholdCue(s?.cpuPercent ?? null)} ${makeBar(s?.cpuPercent ?? null)}`, s?.cpuPercent ?? null)
@@ -68,7 +74,8 @@ export default function (pi: ExtensionAPI) {
     }
 
     const update = () => {
-      if (collapsed) {
+      ticks += 1
+      if (collapsed && ticks % 5 !== 0) {
         ctx.ui.setWidget("system-metrics", render(ctx.ui.theme), { placement: "belowEditor" })
         return
       }
