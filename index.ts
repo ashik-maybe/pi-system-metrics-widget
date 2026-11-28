@@ -19,7 +19,7 @@ export default function (pi: ExtensionAPI) {
       return {
         invalidate() {},
         render(width: number) {
-          const segments = buildLine(snapshot, currentConfig, width)
+          const segments = buildLine(snapshot, width)
           const line = segments.map((seg: any) => theme.fg(seg.tone, seg.text)).join("")
           const pad = Math.max(0, width - visibleWidth(line))
           return [truncateToWidth(" ".repeat(pad) + line, width)]
@@ -47,7 +47,7 @@ export default function (pi: ExtensionAPI) {
     if (!ctx.hasUI) return
     currentConfig = loadConfig()
     hidden = (currentConfig as { hidden?: boolean }).hidden ?? false
-    const collector = createMetricsCollector(process.cwd(), currentConfig)
+    const collector = createMetricsCollector()
 
     if (!hidden) {
       attachWidget(ctx)

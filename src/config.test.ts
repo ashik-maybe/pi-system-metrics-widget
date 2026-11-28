@@ -2,64 +2,32 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { configPath, loadConfig, parseConfig, saveConfig } from "./config.ts";
+import { loadConfig, parseConfig, saveConfig } from "./config";
 
 describe("config", () => {
-  test("parses valid config values", () => {
-    expect(parseConfig('{"temperatureUnit":"fahrenheit","gpu":true,"hidden":true}')).toEqual({
-      temperatureUnit: "fahrenheit",
-      gpu: true,
-      hidden: true,
-    });
+  test("parses hidden", () => {
+    expect(parseConfig('{"hidden":true}')).toEqual({ hidden: true });
   });
 
-  test("returns defaults for invalid json", () => {
-    expect(parseConfig("not json")).toEqual({
-      temperatureUnit: "celsius",
-      gpu: false,
-      hidden: false,
-    });
+  test("parses legacy collapsed", () => {
+    expect(parseConfig('{"collapsed":true}')).toEqual({ hidden: true });
   });
 
-  test("returns defaults for empty object", () => {
-    expect(parseConfig("{}")).toEqual({
-      temperatureUnit: "celsius",
-      gpu: false,
-      hidden: false,
-    });
+  test("empty object defaults", () => {
+    expect(parseConfig("{}")).toEqual({ hidden: false });
   });
 
-  test('parseConfig(\'{"collapsed":true}\') returns hidden: true', () => {
-    expect(parseConfig('{"collapsed":true}')).toEqual({
-      temperatureUnit: "celsius",
-      gpu: false,
-      hidden: true,
-    });
+  test("invalid JSON defaults", () => {
+    expect(parseConfig("not json")).toEqual({ hidden: false });
   });
 
-  test("parseConfig('{}') returns hidden: false", () => {
-    expect(parseConfig("{}")).toEqual({
-      temperatureUnit: "celsius",
-      gpu: false,
-      hidden: false,
-    });
-  });
-
-  test("configPath ends with system-metrics.json", () => {
-    expect(configPath().endsWith("system-metrics.json")).toBe(true);
-  });
-
-  test("saveConfig writes config and loadConfig reads it", () => {
+  test("save/load round trip", () => {
     const temp = mkdtempSync(join(tmpdir(), "pi-metrics-"));
     const prev = process.env.PI_CODING_AGENT_DIR;
     try {
       process.env.PI_CODING_AGENT_DIR = temp;
-      saveConfig({ temperatureUnit: "fahrenheit", gpu: true, hidden: true });
-      expect(loadConfig()).toEqual({
-        temperatureUnit: "fahrenheit",
-        gpu: true,
-        hidden: true,
-      });
+      saveConfig({ hidden: true });
+      expect(loadConfig()).toEqual({ hidden: true });
     } finally {
       if (prev === undefined) {
         delete process.env.PI_CODING_AGENT_DIR;

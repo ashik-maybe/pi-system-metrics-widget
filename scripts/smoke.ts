@@ -1,6 +1,6 @@
 import { createMetricsCollector } from "../src/metrics.ts";
 
-const collector = createMetricsCollector(process.cwd());
+const collector = createMetricsCollector();
 
 console.log(await collector.sample());
 await new Promise((resolve) => setTimeout(resolve, 2100));
