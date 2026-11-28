@@ -9,7 +9,6 @@ let requestRender: (() => void) | undefined
 let refresh: (() => void) | undefined
 let collapsed = false
 let currentConfig = loadConfig()
-let ticks = 0
 
 export default function (pi: ExtensionAPI) {
   let timer: ReturnType<typeof setInterval> | undefined
@@ -39,7 +38,8 @@ export default function (pi: ExtensionAPI) {
           if (collapsed || width < 42) {
             const segments = buildLine(snapshot, currentConfig, false, width)
             const line = segments.map((seg) => theme.fg(seg.tone, seg.text)).join("")
-            return [truncateToWidth(line, width)]
+            const pad = Math.max(0, width - visibleWidth(line))
+            return [truncateToWidth(" ".repeat(pad) + line, width)]
           }
 
           const rows = buildBox(snapshot, currentConfig)
@@ -53,11 +53,6 @@ export default function (pi: ExtensionAPI) {
     })
 
     const update = () => {
-      ticks += 1
-      if (collapsed && ticks % 5 !== 0) {
-        requestRender?.()
-        return
-      }
       snapshot = collector.sample()
       requestRender?.()
     }

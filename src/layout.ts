@@ -1,6 +1,7 @@
 import {
   formatBytes,
   formatRate,
+  formatPercent,
   formatPercentPadded,
   formatShortPercent,
   formatCompactBytes,
@@ -39,7 +40,7 @@ function joinedLength(parts: Segment[]): number {
 // Drop trailing segments until text fits width.
 function fit(parts: Segment[], width: number, compact: boolean): Segment[] {
   const out = [...parts];
-  const minKeep = compact ? 3 : 1;
+  const minKeep = compact ? 5 : 1;
   while (out.length > minKeep && joinedLength(out) > width) {
     out.pop();
   }
@@ -56,15 +57,11 @@ export function buildLine(
   const parts: Segment[] = [];
 
   if (expanded === false || width < 120) {
-    parts.push({ text: `C${formatShortPercent(s?.cpuPercent ?? null)}`, tone: "muted" });
-    parts.push({ text: ` M${formatShortPercent(s?.memPercent ?? null)}`, tone: "muted" });
-    parts.push({ text: ` D${formatShortPercent(s?.diskPercent ?? null)}`, tone: "muted" });
-    parts.push({ text: ` ↓${formatRate(s?.rxRate ?? null)}`, tone: "muted" });
-    parts.push({ text: ` ↑${formatRate(s?.txRate ?? null)}`, tone: "muted" });
-    parts.push({
-      text: ` ${formatTemp(s?.tempC ?? null, config.temperatureUnit)}${tempCue(s?.tempC)}`,
-      tone: "muted",
-    });
+    parts.push({ text: "┌─", tone: "dim" });
+    parts.push({ text: `C ${formatPercent(s?.cpuPercent ?? null)}`, tone: toneForPercent(s?.cpuPercent ?? null) });
+    parts.push({ text: " · ", tone: "dim" });
+    parts.push({ text: `M ${formatPercent(s?.memPercent ?? null)}`, tone: toneForPercent(s?.memPercent ?? null) });
+    parts.push({ text: "─┐", tone: "dim" });
     return fit(parts, width, true);
   }
 
@@ -139,8 +136,8 @@ export function buildBox(snapshot: Snapshot | null, config: MetricConfig): Segme
   const INNER = 38;
   const s = snapshot;
   const unit = config.temperatureUnit;
-  const top: Segment[] = [{ text: "╭" + "─".repeat(INNER) + "╮", tone: "dim" }];
-  const bottom: Segment[] = [{ text: "╰" + "─".repeat(INNER) + "╯", tone: "dim" }];
+  const top: Segment[] = [{ text: "┌" + "─".repeat(INNER) + "┐", tone: "dim" }];
+  const bottom: Segment[] = [{ text: "└" + "─".repeat(INNER) + "┘", tone: "dim" }];
   const rows: Segment[][] = [];
 
   const cpu = s?.cpuPercent ?? null;

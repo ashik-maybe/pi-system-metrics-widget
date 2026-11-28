@@ -41,12 +41,25 @@ function joined(parts: Segment[]): string {
 }
 
 describe("buildLine", () => {
-  test("compact line fits width and contains C, M, D", () => {
+  test("compact line has box frame and cpu/mem segments", () => {
     const text = joined(buildLine(makeSnapshot(), makeConfig(), false, 60));
+    expect(text.startsWith("┌─")).toBe(true);
+    expect(text.endsWith("─┐")).toBe(true);
+    expect(text).toContain("C 42%");
+    expect(text).toContain("M 50%");
+    expect(text).not.toContain("D");
+    expect(text).not.toContain("NET");
+    expect(text).not.toContain("°");
     expect(text.length).toBeLessThanOrEqual(60);
-    expect(text).toContain("C");
-    expect(text).toContain("M");
-    expect(text).toContain("D");
+  });
+
+  test("compact cpu segment tone reflects percent thresholds", () => {
+    const errorLine = buildLine(makeSnapshot({ cpuPercent: 95 }), makeConfig(), false, 60);
+    const warnLine = buildLine(makeSnapshot({ cpuPercent: 75 }), makeConfig(), false, 60);
+    const errorCpu = errorLine.find((s) => s.text.includes("C "));
+    const warnCpu = warnLine.find((s) => s.text.includes("C "));
+    expect(errorCpu?.tone).toBe("error");
+    expect(warnCpu?.tone).toBe("warning");
   });
 
   test("extended 140 contains CPU, MEM, DSK, NET but not TOT", () => {
@@ -102,10 +115,10 @@ describe("buildBox", () => {
     expect(lines.length).toBe(8);
   });
 
-  test("first line starts with ╭ and last line starts with ╰", () => {
+  test("first line starts with ┌ and last line starts with └", () => {
     const lines = buildBox(makeSnapshot(), makeConfig());
-    expect(joined(lines[0]).startsWith("╭")).toBe(true);
-    expect(joined(lines[lines.length - 1]).startsWith("╰")).toBe(true);
+    expect(joined(lines[0]).startsWith("┌")).toBe(true);
+    expect(joined(lines[lines.length - 1]).startsWith("└")).toBe(true);
   });
 
   test("every line joined plain text has length 40", () => {

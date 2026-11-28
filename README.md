@@ -2,6 +2,25 @@
 
 This extension shows CPU, memory, network, disk, and temperature in a native Pi widget above the editor.
 
+## Preview
+
+Compact view. CPU and memory only.
+
+```text
+┌─ C 33% · M 67% ─┐
+```
+
+Expanded view. All metrics. GPU rows are optional.
+
+```text
+┌──────────────────────────────────────┐
+│ CPU  44%   ███░░░ 44°C               │
+│ MEM  65%   ████░░ 4.9G/7.5G          │
+│ NET ↓267 B/s ↑235 B/s                │
+│ DSK  65%   ████░░ 152.1G/233.4G      │
+└──────────────────────────────────────┘
+```
+
 ## Features
 
 - CPU package temperature with a 10-second cache.
