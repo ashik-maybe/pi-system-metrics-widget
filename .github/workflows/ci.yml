@@ -21,6 +21,9 @@ jobs:
         run: |
           node -e "const pkg = JSON.parse(require('fs').readFileSync('package.json', 'utf8')); if (!pkg.pi || !Array.isArray(pkg.pi.extensions) || !pkg.pi.extensions[0]) { throw new Error('pi.extensions[0] is missing'); }"
 
+      - name: Build extension
+        run: bun build ./index.ts --target=bun --external "@earendil-works/pi-tui" --external "@earendil-works/pi-coding-agent" --outdir /tmp/pi-build
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test

@@ -1,7 +1,7 @@
 {
   "name": "pi-system-metrics-widget",
   "version": "0.1.0",
-  "description": "Pi coding agent extension with live system metrics in a native widget.",
+  "description": "Pi coding agent extension with a compact CPU and memory line above the editor.",
   "type": "module",
   "license": "MIT",
   "pi": {
