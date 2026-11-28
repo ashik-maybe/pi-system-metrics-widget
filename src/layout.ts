@@ -58,9 +58,9 @@ export function buildLine(
 
   if (expanded === false || width < 120) {
     parts.push({ text: "┌─", tone: "dim" });
-    parts.push({ text: `C ${formatPercent(s?.cpuPercent ?? null)}`, tone: toneForPercent(s?.cpuPercent ?? null) });
+    parts.push({ text: `CPU ${formatPercent(s?.cpuPercent ?? null)}`, tone: toneForPercent(s?.cpuPercent ?? null) });
     parts.push({ text: " · ", tone: "dim" });
-    parts.push({ text: `M ${formatPercent(s?.memPercent ?? null)}`, tone: toneForPercent(s?.memPercent ?? null) });
+    parts.push({ text: `MEM ${formatPercent(s?.memPercent ?? null)}`, tone: toneForPercent(s?.memPercent ?? null) });
     parts.push({ text: "─┐", tone: "dim" });
     return fit(parts, width, true);
   }

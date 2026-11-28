@@ -45,8 +45,8 @@ describe("buildLine", () => {
     const text = joined(buildLine(makeSnapshot(), makeConfig(), false, 60));
     expect(text.startsWith("┌─")).toBe(true);
     expect(text.endsWith("─┐")).toBe(true);
-    expect(text).toContain("C 42%");
-    expect(text).toContain("M 50%");
+    expect(text).toContain("CPU 42%");
+    expect(text).toContain("MEM 50%");
     expect(text).not.toContain("D");
     expect(text).not.toContain("NET");
     expect(text).not.toContain("°");
@@ -56,8 +56,8 @@ describe("buildLine", () => {
   test("compact cpu segment tone reflects percent thresholds", () => {
     const errorLine = buildLine(makeSnapshot({ cpuPercent: 95 }), makeConfig(), false, 60);
     const warnLine = buildLine(makeSnapshot({ cpuPercent: 75 }), makeConfig(), false, 60);
-    const errorCpu = errorLine.find((s) => s.text.includes("C "));
-    const warnCpu = warnLine.find((s) => s.text.includes("C "));
+    const errorCpu = errorLine.find((s) => s.text.includes("CPU "));
+    const warnCpu = warnLine.find((s) => s.text.includes("CPU "));
     expect(errorCpu?.tone).toBe("error");
     expect(warnCpu?.tone).toBe("warning");
   });

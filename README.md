@@ -7,7 +7,7 @@ This extension shows CPU, memory, network, disk, and temperature in a native Pi 
 Compact view. CPU and memory only.
 
 ```text
-┌─ C 33% · M 67% ─┐
+┌─ CPU 33% · MEM 67% ─┐
 ```
 
 Expanded view. All metrics. GPU rows are optional.
