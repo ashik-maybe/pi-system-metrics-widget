@@ -17,32 +17,32 @@ import type { MetricConfig } from "./config";
 export type Tone = "accent" | "muted" | "dim" | "warning" | "error";
 export type Segment = { text: string; tone: Tone };
 
-function toneForPercent(value: number | null | undefined): Tone {
+export function toneForPercent(value: number | null | undefined): Tone {
   if (value == null || !Number.isFinite(value)) return "dim";
   if (value >= 90) return "error";
   if (value >= 70) return "warning";
   return "accent";
 }
 
-function toneForTemp(value: number | null | undefined): Tone {
+export function toneForTemp(value: number | null | undefined): Tone {
   if (value == null || !Number.isFinite(value)) return "dim";
   if (value >= 95) return "error";
   if (value >= 80) return "warning";
   return "muted";
 }
 
-function joinedLength(parts: Segment[]): number {
+export function joinedLength(parts: Segment[]): number {
   let len = 0;
   for (const p of parts) len += p.text.length;
   return len;
 }
 
-// Drop trailing segments until text fits width.
-function fit(parts: Segment[], width: number, compact: boolean): Segment[] {
-  const out = [...parts];
-  const minKeep = compact ? 5 : 1;
-  while (out.length > minKeep && joinedLength(out) > width) {
-    out.pop();
+function joinCells(cells: Segment[][]): Segment[] {
+  const sep: Segment = { text: " · ", tone: "dim" };
+  const out: Segment[] = [];
+  for (let i = 0; i < cells.length; i++) {
+    if (i > 0) out.push(sep);
+    for (const seg of cells[i]) out.push(seg);
   }
   return out;
 }
@@ -50,70 +50,74 @@ function fit(parts: Segment[], width: number, compact: boolean): Segment[] {
 export function buildLine(
   snapshot: Snapshot | null,
   config: MetricConfig,
-  expanded: boolean,
   width: number,
 ): Segment[] {
   const s = snapshot;
-  const parts: Segment[] = [];
-
-  if (expanded === false || width < 120) {
-    parts.push({ text: "┌─", tone: "dim" });
-    parts.push({ text: `CPU ${formatPercent(s?.cpuPercent ?? null)}`, tone: toneForPercent(s?.cpuPercent ?? null) });
-    parts.push({ text: " · ", tone: "dim" });
-    parts.push({ text: `MEM ${formatPercent(s?.memPercent ?? null)}`, tone: toneForPercent(s?.memPercent ?? null) });
-    parts.push({ text: "─┐", tone: "dim" });
-    return fit(parts, width, true);
-  }
-
-  const sep: Segment = { text: " │ ", tone: "dim" };
   const cells: Segment[][] = [];
 
   const cpu = s?.cpuPercent ?? null;
-  const cpuCell: Segment[] = [
-    { text: `CPU ${formatPercentPadded(cpu)}${thresholdCue(cpu)} ${makeBar(cpu, 6)}`, tone: toneForPercent(cpu) },
-  ];
-  const temp = s?.tempC ?? null;
-  if (s?.tempReason) {
-    cpuCell.push({ text: ` --(${shortReason(s.tempReason)})`, tone: "dim" });
-  } else {
-    cpuCell.push({ text: ` ${formatTemp(temp, config.temperatureUnit)}${tempCue(temp)}`, tone: toneForTemp(temp) });
-  }
-  cells.push(cpuCell);
+  cells.push([
+    { text: `CPU ${formatPercent(cpu)}${thresholdCue(cpu)}`, tone: toneForPercent(cpu) },
+  ]);
 
   const mem = s?.memPercent ?? null;
   cells.push([
-    { text: `MEM ${formatPercentPadded(mem)}${thresholdCue(mem)} ${makeBar(mem, 6)}`, tone: toneForPercent(mem) },
+    { text: `MEM ${formatPercent(mem)}${thresholdCue(mem)}`, tone: toneForPercent(mem) },
   ]);
 
-  const disk = s?.diskPercent ?? null;
-  cells.push([
-    { text: `DSK ${formatPercentPadded(disk)}${thresholdCue(disk)} ${makeBar(disk, 6)}`, tone: toneForPercent(disk) },
-  ]);
+  if (width >= 64) {
+    if (s?.networkReason) {
+      cells.push([{ text: `NET --(${shortReason(s.networkReason)})`, tone: "dim" }]);
+    } else {
+      cells.push([
+        { text: `NET ↓${formatRate(s?.rxRate ?? null)} ↑${formatRate(s?.txRate ?? null)}`, tone: "accent" },
+      ]);
+    }
 
-  if (s?.networkReason) {
-    cells.push([{ text: `NET --(${shortReason(s.networkReason)})`, tone: "dim" }]);
-  } else {
+    const temp = s?.tempC ?? null;
+    if (s?.tempReason) {
+      cells.push([{ text: `TMP --(${shortReason(s.tempReason)})`, tone: "dim" }]);
+    } else {
+      cells.push([
+        {
+          text: `TMP ${formatTemp(temp, config.temperatureUnit)}${tempCue(temp)}`,
+          tone: toneForTemp(temp),
+        },
+      ]);
+    }
+  }
+
+  if (width >= 88) {
+    const disk = s?.diskPercent ?? null;
     cells.push([
-      { text: `NET ↓${formatRate(s?.rxRate ?? null)} ↑${formatRate(s?.txRate ?? null)}`, tone: "accent" },
+      { text: `DSK ${formatPercent(disk)}${thresholdCue(disk)}`, tone: toneForPercent(disk) },
     ]);
   }
 
-  if (width >= 180) {
+  if (width >= 130) {
     cells.push([
       { text: `TOT ↓${formatCompactBytes(s?.rx ?? null)} ↑${formatCompactBytes(s?.tx ?? null)}`, tone: "muted" },
     ]);
     cells.push([
-      { text: `RAM ${formatCompactBytes(s?.memUsed ?? null)}/${formatCompactBytes(s?.memTotal ?? null)}`, tone: "muted" },
+      {
+        text: `RAM ${formatCompactBytes(s?.memUsed ?? null)}/${formatCompactBytes(s?.memTotal ?? null)}`,
+        tone: "muted",
+      },
     ]);
   }
 
-  if (config.gpu && width >= 180) {
+  if (config.gpu && width >= 170) {
     if (s?.gpuReason && s.gpuReason !== "disabled") {
       cells.push([{ text: `GPU --(${shortReason(s.gpuReason)})`, tone: "dim" }]);
-    } else if (!s?.gpuReason) {
-      const gpu = s?.gpuUtil ?? null;
+    } else {
+      const gpuUtil = s?.gpuUtil ?? null;
+      const gpuTemp = s?.gpuTempC ?? null;
       cells.push([
-        { text: `GPU ${formatPercentPadded(gpu)}${thresholdCue(gpu)} ${makeBar(gpu, 6)}`, tone: toneForPercent(gpu) },
+        { text: `GPU ${formatPercent(gpuUtil)}${thresholdCue(gpuUtil)}`, tone: toneForPercent(gpuUtil) },
+        {
+          text: ` ${formatTemp(gpuTemp, config.temperatureUnit)}${tempCue(gpuTemp)}`,
+          tone: toneForTemp(gpuTemp),
+        },
       ]);
       cells.push([
         {
@@ -124,79 +128,9 @@ export function buildLine(
     }
   }
 
-  for (let i = 0; i < cells.length; i++) {
-    if (i > 0) parts.push(sep);
-    for (const seg of cells[i]) parts.push(seg);
+  while (cells.length > 2 && joinedLength(joinCells(cells)) > width) {
+    cells.pop();
   }
 
-  return fit(parts, width, false);
-}
-
-export function buildBox(snapshot: Snapshot | null, config: MetricConfig): Segment[][] {
-  const INNER = 38;
-  const s = snapshot;
-  const unit = config.temperatureUnit;
-  const top: Segment[] = [{ text: "┌" + "─".repeat(INNER) + "┐", tone: "dim" }];
-  const bottom: Segment[] = [{ text: "└" + "─".repeat(INNER) + "┘", tone: "dim" }];
-  const rows: Segment[][] = [];
-
-  const cpu = s?.cpuPercent ?? null;
-  const temp = s?.tempC ?? null;
-  const cpuRow: Segment[] = [
-    { text: `CPU ${formatPercentPadded(cpu)}${thresholdCue(cpu)} ${makeBar(cpu, 6)}`, tone: toneForPercent(cpu) },
-  ];
-  if (s?.tempReason) {
-    cpuRow.push({ text: ` --(${shortReason(s.tempReason)})`, tone: "dim" });
-  } else {
-    cpuRow.push({ text: ` ${formatTemp(temp, unit)}${tempCue(temp)}`, tone: toneForTemp(temp) });
-  }
-  rows.push(cpuRow);
-
-  const mem = s?.memPercent ?? null;
-  rows.push([
-    { text: `MEM ${formatPercentPadded(mem)}${thresholdCue(mem)} ${makeBar(mem, 6)}`, tone: toneForPercent(mem) },
-    { text: ` ${formatCompactBytes(s?.memUsed ?? null)}/${formatCompactBytes(s?.memTotal ?? null)}`, tone: "muted" },
-  ]);
-
-  if (s?.networkReason) {
-    rows.push([{ text: `NET --(${shortReason(s.networkReason)})`, tone: "dim" }]);
-  } else {
-    rows.push([
-      { text: `NET ↓${formatRate(s?.rxRate ?? null)} ↑${formatRate(s?.txRate ?? null)}`, tone: "accent" },
-    ]);
-  }
-
-  const disk = s?.diskPercent ?? null;
-  rows.push([
-    { text: `DSK ${formatPercentPadded(disk)}${thresholdCue(disk)} ${makeBar(disk, 6)}`, tone: toneForPercent(disk) },
-    { text: ` ${formatCompactBytes(s?.diskUsed ?? null)}/${formatCompactBytes(s?.diskTotal ?? null)}`, tone: "muted" },
-  ]);
-
-  if (config.gpu) {
-    if (s?.gpuReason && s.gpuReason !== "disabled") {
-      rows.push([{ text: `GPU --(${shortReason(s.gpuReason)})`, tone: "dim" }]);
-    } else {
-      const gpu = s?.gpuUtil ?? null;
-      const gpuTemp = s?.gpuTempC ?? null;
-      rows.push([
-        { text: `GPU ${formatPercentPadded(gpu)}${thresholdCue(gpu)} ${makeBar(gpu, 6)}`, tone: toneForPercent(gpu) },
-        { text: ` ${formatTemp(gpuTemp, unit)}${tempCue(gpuTemp)}`, tone: toneForTemp(gpuTemp) },
-      ]);
-    }
-    rows.push([
-      { text: `VRAM ${formatCompactBytes(s?.gpuMemUsed ?? null)}/${formatCompactBytes(s?.gpuMemTotal ?? null)}`, tone: "muted" },
-    ]);
-  }
-
-  const wrap = (content: Segment[]): Segment[] => {
-    const contentLen = joinedLength(content);
-    const pad = INNER + 2 - 2 - contentLen - 2;
-    return [
-      { text: "│ ", tone: "dim" },
-      ...content,
-      { text: " " + " ".repeat(Math.max(0, pad)) + "│", tone: "dim" },
-    ];
-  };
-
-  return [top, ...rows.map(wrap), bottom];
+  return joinCells(cells);
 }

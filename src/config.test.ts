@@ -6,10 +6,10 @@ import { configPath, loadConfig, parseConfig, saveConfig } from "./config.ts";
 
 describe("config", () => {
   test("parses valid config values", () => {
-    expect(parseConfig('{"temperatureUnit":"fahrenheit","gpu":true,"collapsed":true}')).toEqual({
+    expect(parseConfig('{"temperatureUnit":"fahrenheit","gpu":true,"hidden":true}')).toEqual({
       temperatureUnit: "fahrenheit",
       gpu: true,
-      collapsed: true,
+      hidden: true,
     });
   });
 
@@ -17,7 +17,7 @@ describe("config", () => {
     expect(parseConfig("not json")).toEqual({
       temperatureUnit: "celsius",
       gpu: false,
-      collapsed: true,
+      hidden: false,
     });
   });
 
@@ -25,7 +25,23 @@ describe("config", () => {
     expect(parseConfig("{}")).toEqual({
       temperatureUnit: "celsius",
       gpu: false,
-      collapsed: true,
+      hidden: false,
+    });
+  });
+
+  test('parseConfig(\'{"collapsed":true}\') returns hidden: true', () => {
+    expect(parseConfig('{"collapsed":true}')).toEqual({
+      temperatureUnit: "celsius",
+      gpu: false,
+      hidden: true,
+    });
+  });
+
+  test("parseConfig('{}') returns hidden: false", () => {
+    expect(parseConfig("{}")).toEqual({
+      temperatureUnit: "celsius",
+      gpu: false,
+      hidden: false,
     });
   });
 
@@ -38,11 +54,11 @@ describe("config", () => {
     const prev = process.env.PI_CODING_AGENT_DIR;
     try {
       process.env.PI_CODING_AGENT_DIR = temp;
-      saveConfig({ temperatureUnit: "fahrenheit", gpu: true, collapsed: true });
+      saveConfig({ temperatureUnit: "fahrenheit", gpu: true, hidden: true });
       expect(loadConfig()).toEqual({
         temperatureUnit: "fahrenheit",
         gpu: true,
-        collapsed: true,
+        hidden: true,
       });
     } finally {
       if (prev === undefined) {

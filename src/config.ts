@@ -5,13 +5,13 @@ import { dirname, join } from "node:path";
 export type MetricConfig = {
   temperatureUnit: "celsius" | "fahrenheit";
   gpu: boolean;
-  collapsed: boolean;
+  hidden: boolean;
 };
 
 export const DEFAULT_CONFIG: MetricConfig = {
   temperatureUnit: "celsius",
   gpu: false,
-  collapsed: true,
+  hidden: false,
 };
 
 export function configPath(): string {
@@ -24,8 +24,13 @@ export function parseConfig(text: string): MetricConfig {
     const parsed = JSON.parse(text) as Record<string, unknown>;
     const temperatureUnit = parsed.temperatureUnit === "fahrenheit" ? "fahrenheit" : DEFAULT_CONFIG.temperatureUnit;
     const gpu = typeof parsed.gpu === "boolean" ? parsed.gpu : DEFAULT_CONFIG.gpu;
-    const collapsed = typeof parsed.collapsed === "boolean" ? parsed.collapsed : DEFAULT_CONFIG.collapsed;
-    return { temperatureUnit, gpu, collapsed };
+    const hidden =
+      typeof parsed.hidden === "boolean"
+        ? parsed.hidden
+        : typeof parsed.collapsed === "boolean"
+          ? parsed.collapsed
+          : DEFAULT_CONFIG.hidden;
+    return { temperatureUnit, gpu, hidden };
   } catch {
     return DEFAULT_CONFIG;
   }
