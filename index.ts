@@ -1,14 +1,55 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
+import { createMetricsCollector } from "./src/metrics"
+import { loadConfig } from "./src/config"
+import {
+  formatBytes,
+  formatRate,
+  formatPercentPadded,
+  thresholdCue,
+  makeBar,
+  formatTemp,
+  tempCue,
+  shortReason,
+} from "./src/format"
+import { metricColor, heatColor, muted, accent } from "./src/theme"
+import type { Snapshot } from "./src/types"
 
 export default function (pi: ExtensionAPI) {
+  let timer: ReturnType<typeof setInterval> | undefined
+  let snapshot: Snapshot | null = null
+
   pi.on("session_start", async (_event, ctx) => {
     if (!ctx.hasUI) return
-    ctx.ui.setWidget("system-metrics", ["▼ System"], {
-      placement: "belowEditor",
-    })
+    const config = loadConfig()
+    const collector = createMetricsCollector(process.cwd(), config)
+
+    const render = (theme: any) => {
+      const s = snapshot
+      const cpuRow = metricColor(theme, `CPU  ${formatPercentPadded(s?.cpuPercent ?? null)}${thresholdCue(s?.cpuPercent ?? null)} ${makeBar(s?.cpuPercent ?? null)}`, s?.cpuPercent ?? null)
+      const cpuTemp = s?.tempReason == null
+        ? heatColor(theme, `     TEMP ${formatTemp(s?.tempC ?? null, config.temperatureUnit)}${tempCue(s?.tempC)}`, s?.tempC ?? null)
+        : muted(theme, `     TEMP -- (${shortReason(s?.tempReason)})`)
+      const memRow = metricColor(theme, `MEM  ${formatPercentPadded(s?.memPercent ?? null)}${thresholdCue(s?.memPercent ?? null)} ${makeBar(s?.memPercent ?? null)}`, s?.memPercent ?? null)
+      const memDetail = muted(theme, `     ${formatBytes(s?.memUsed ?? 0)} / ${formatBytes(s?.memTotal ?? 0)}`)
+      const netRow = accent(theme, s?.networkReason ? `NET  -- (${shortReason(s?.networkReason)})` : `NET  ↓ ${formatRate(s?.rxRate ?? null)}  ↑ ${formatRate(s?.txRate ?? null)}`)
+      const totRow = muted(theme, `     TOT  ↓ ${formatBytes(s?.rx ?? 0)}  ↑ ${formatBytes(s?.tx ?? 0)}`)
+      const dskRow = metricColor(theme, `DSK  ${formatPercentPadded(s?.diskPercent ?? null)}${thresholdCue(s?.diskPercent ?? null)} ${makeBar(s?.diskPercent ?? null)}`, s?.diskPercent ?? null)
+      const dskDetail = muted(theme, `     ${formatBytes(s?.diskUsed ?? 0)} / ${formatBytes(s?.diskTotal ?? 0)}`)
+      return [cpuRow, cpuTemp, memRow, memDetail, netRow, totRow, dskRow, dskDetail]
+    }
+
+    const update = () => {
+      snapshot = collector.sample()
+      ctx.ui.setWidget("system-metrics", render(ctx.ui.theme), { placement: "belowEditor" })
+    }
+
+    update()
+    timer = setInterval(update, 2000)
   })
 
   pi.on("session_shutdown", async (_event, ctx) => {
+    if (timer) clearInterval(timer)
+    timer = undefined
     ctx.ui.setWidget("system-metrics", undefined)
   })
 }
