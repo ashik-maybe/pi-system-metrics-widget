@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export type MetricConfig = {
   temperatureUnit: "celsius" | "fahrenheit";
@@ -36,5 +36,15 @@ export function loadConfig(): MetricConfig {
     return parseConfig(readFileSync(configPath(), "utf8"));
   } catch {
     return DEFAULT_CONFIG;
+  }
+}
+
+export function saveConfig(config: MetricConfig): void {
+  try {
+    const path = configPath();
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify(config, null, 2) + "\n", "utf8");
+  } catch {
+    // Ignore errors.
   }
 }
