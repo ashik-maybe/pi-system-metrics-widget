@@ -33,7 +33,7 @@ export default function (pi: ExtensionAPI) {
 
   function startTimer() {
     stopTimer()
-    timer = setInterval(update, 2000)
+    timer = setInterval(update, currentConfig.intervalMs)
   }
 
   const attachWidget = (ctx: any) => {
