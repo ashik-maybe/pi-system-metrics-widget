@@ -3,6 +3,7 @@ import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui"
 import { createMetricsCollector } from "./src/metrics"
 import { loadConfig, saveConfig } from "./src/config"
 import { buildLine } from "./src/layout"
+import { displaySignature } from "./src/format"
 import type { Snapshot } from "./src/types"
 
 export default function (pi: ExtensionAPI) {
@@ -12,10 +13,14 @@ export default function (pi: ExtensionAPI) {
   let requestRender: (() => void) | undefined
   let currentConfig = loadConfig()
   let hidden = false
+  let lastSignature: string | null = null
 
   function update() {
     if (hidden || !collector) return
     snapshot = collector.sample()
+    const signature = displaySignature(snapshot)
+    if (signature === lastSignature) return
+    lastSignature = signature
     requestRender?.()
   }
 
@@ -69,6 +74,7 @@ export default function (pi: ExtensionAPI) {
     currentConfig = loadConfig()
     hidden = (currentConfig as { hidden?: boolean }).hidden ?? false
     collector = createMetricsCollector()
+    lastSignature = null
 
     if (!hidden) {
       attachWidget(ctx)
