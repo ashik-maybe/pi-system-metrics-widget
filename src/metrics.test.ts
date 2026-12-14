@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { createMetricsCollector } from "./metrics"
+import { parseMemInfo, readOsMemory } from "./collectors/memory"
 
 describe("createMetricsCollector", () => {
   it("sample() has numeric at", () => {
@@ -22,8 +23,35 @@ describe("createMetricsCollector", () => {
     expect(snapshot.memPercent).toBeLessThanOrEqual(100)
   })
 
-  it("snapshot has exactly the keys at, cpuPercent, and memPercent", () => {
+  it("parseMemInfo parses, zeroes, and clamps swap", () => {
+    const withSwap = ["MemTotal: 1000 kB", "MemAvailable: 400 kB", "SwapTotal: 500 kB", "SwapFree: 200 kB"].join("\n")
+    expect(parseMemInfo(withSwap)).toEqual({ total: 1024000, used: 614400, swapTotal: 512000, swapUsed: 307200 })
+
+    const noSwap = ["MemTotal: 1000 kB", "MemAvailable: 400 kB"].join("\n")
+    expect(parseMemInfo(noSwap)?.swapTotal).toBe(0)
+    expect(parseMemInfo(noSwap)?.swapUsed).toBe(0)
+
+    const inverted = ["MemTotal: 1000 kB", "MemAvailable: 400 kB", "SwapTotal: 100 kB", "SwapFree: 200 kB"].join("\n")
+    expect(parseMemInfo(inverted)?.swapUsed).toBe(0)
+
+    expect(readOsMemory()?.swapTotal).toBe(0)
+    expect(readOsMemory()?.swapUsed).toBe(0)
+  })
+
+  it("snapshot has exactly the keys at, cpuPercent, memPercent, swapTotal, and swapPercent", () => {
     const snapshot = createMetricsCollector().sample()
-    expect(Object.keys(snapshot).sort()).toEqual(["at", "cpuPercent", "memPercent"])
+    expect(Object.keys(snapshot).sort()).toEqual(["at", "cpuPercent", "memPercent", "swapPercent", "swapTotal"])
+  })
+
+  it("swap fields are consistent: percent null without swap, 0-100 with swap", () => {
+    const snapshot = createMetricsCollector().sample()
+    expect(snapshot.swapTotal).toBeGreaterThanOrEqual(0)
+    if (snapshot.swapTotal > 0) {
+      expect(snapshot.swapPercent).not.toBeNull()
+      expect(snapshot.swapPercent!).toBeGreaterThanOrEqual(0)
+      expect(snapshot.swapPercent!).toBeLessThanOrEqual(100)
+    } else {
+      expect(snapshot.swapPercent).toBeNull()
+    }
   })
 })

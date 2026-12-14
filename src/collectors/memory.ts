@@ -23,7 +23,12 @@ export function parseMemInfo(text: string): MemorySample | null {
   }
 
   const used = Math.max(0, total - available)
-  return { total, used }
+
+  const swapTotal = values.get("SwapTotal") ?? 0
+  const swapFree = values.get("SwapFree") ?? 0
+  const swapUsed = Math.max(0, swapTotal - swapFree)
+
+  return { total, used, swapTotal, swapUsed }
 }
 
 export function readOsMemory(): MemorySample | null {
@@ -32,7 +37,7 @@ export function readOsMemory(): MemorySample | null {
     const free = freemem()
     if (!Number.isFinite(total) || total === 0) return null
     const used = Math.max(0, total - free)
-    return { total, used }
+    return { total, used, swapTotal: 0, swapUsed: 0 }
   } catch {
     return null
   }

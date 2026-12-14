@@ -18,10 +18,17 @@ export function createMetricsCollector(): { sample(): Snapshot } {
           ? clampPercent((memory.used / memory.total) * 100)
           : null
 
+      const swapPercent =
+        memory && memory.swapTotal > 0
+          ? clampPercent((memory.swapUsed / memory.swapTotal) * 100)
+          : null
+
       return {
         at: Date.now(),
         cpuPercent: cpuPercent === null ? null : clampPercent(cpuPercent),
         memPercent,
+        swapTotal: memory?.swapTotal ?? 0,
+        swapPercent,
       }
     },
   }

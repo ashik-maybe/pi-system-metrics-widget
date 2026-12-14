@@ -20,20 +20,35 @@ function joinedLength(parts: Segment[]): number {
 export function buildLine(snapshot: Snapshot | null, width: number): Segment[] {
   const cpu = snapshot?.cpuPercent ?? null;
   const mem = snapshot?.memPercent ?? null;
+  const swapTotal = snapshot?.swapTotal ?? 0;
+  const swap = snapshot?.swapPercent ?? null;
 
   const cells: Segment[][] = [
     [{ text: `CPU ${formatPercent(cpu)}${thresholdCue(cpu)}`, tone: toneForPercent(cpu) }],
     [{ text: `MEM ${formatPercent(mem)}${thresholdCue(mem)}`, tone: toneForPercent(mem) }],
   ];
-
-  const sep: Segment = { text: " · ", tone: "dim" };
-  const out: Segment[] = [];
-  for (let i = 0; i < cells.length; i++) {
-    if (i > 0) out.push(sep);
-    for (const seg of cells[i]) out.push(seg);
+  if (swapTotal > 0) {
+    cells.push([{ text: `SWP ${formatPercent(swap)}${thresholdCue(swap)}`, tone: toneForPercent(swap) }]);
   }
 
-  // Keep both cells; trim if needed to fit width.
+  const sep: Segment = { text: " · ", tone: "dim" };
+  const renderCells = (): Segment[] => {
+    const joined: Segment[] = [];
+    for (let i = 0; i < cells.length; i++) {
+      if (i > 0) joined.push(sep);
+      for (const seg of cells[i]) joined.push(seg);
+    }
+    return joined;
+  };
+
+  // Drop whole cells from the end (lowest priority) until the line fits.
+  while (cells.length > 1 && joinedLength(renderCells()) > width) {
+    cells.pop();
+  }
+
+  const out: Segment[] = renderCells();
+
+  // Last resort when even the CPU cell alone is too wide: truncate its text.
   if (joinedLength(out) > width) {
     let over = joinedLength(out) - width;
     for (let i = out.length - 1; i >= 0 && over > 0; i--) {

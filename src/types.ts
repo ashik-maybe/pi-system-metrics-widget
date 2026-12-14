@@ -6,10 +6,14 @@ export type CpuSample = {
 export type MemorySample = {
   total: number
   used: number
+  swapTotal: number
+  swapUsed: number
 }
 
 export type Snapshot = {
   at: number
   cpuPercent: number | null
   memPercent: number | null
+  swapTotal: number
+  swapPercent: number | null
 }
