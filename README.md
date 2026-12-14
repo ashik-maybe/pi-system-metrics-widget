@@ -1,13 +1,13 @@
 # Pi System Metrics Widget
 
-This extension shows CPU, memory, and swap percentages in a native Pi widget above the editor.
+This extension shows CPU, memory, and swap use in the Pi footer below the editor.
 
-![Metrics line above the Pi editor](assets/bottom-bar.png)
+![Metrics in the Pi footer below the editor](assets/bottom-bar.png)
 
 ## Features
 
-- CPU and memory percentages, plus swap when swap is configured. The SWP cell is hidden without swap and dropped first on narrow terminals.
-- One right-aligned line above the editor.
+- CPU percent, plus memory and swap percents with full used/total bytes. The SWP cell is hidden without swap and dropped first on narrow terminals.
+- Rendered as a footer status below the editor, blended with the other footer texts. No extra line above the editor.
 - Threshold colors. Accent below 70 percent. Warning at 70. Error at 90. Text labels always stay visible.
 - Polls every five seconds by default (configurable) and runs no timer while hidden.
 - `/sysmetrics` hides or shows the line.
@@ -20,7 +20,7 @@ pi install git:github.com/ashik-maybe/pi-system-metrics-widget
 
 ## Use
 
-Open Pi. The line appears above the editor.
+Open Pi. The metrics appear in the footer below the editor.
 Run `/sysmetrics` to hide it. Run it again to show it.
 Polling stops while hidden and resumes when shown again.
 
