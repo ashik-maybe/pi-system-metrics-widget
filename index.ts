@@ -5,13 +5,31 @@ import { loadConfig, saveConfig } from "./src/config"
 import { buildLine } from "./src/layout"
 import type { Snapshot } from "./src/types"
 
-let requestRender: (() => void) | undefined
-let currentConfig = loadConfig()
-let hidden = false
-
 export default function (pi: ExtensionAPI) {
   let timer: ReturnType<typeof setInterval> | undefined
   let snapshot: Snapshot | null = null
+  let collector: ReturnType<typeof createMetricsCollector> | null = null
+  let requestRender: (() => void) | undefined
+  let currentConfig = loadConfig()
+  let hidden = false
+
+  function update() {
+    if (hidden || !collector) return
+    snapshot = collector.sample()
+    requestRender?.()
+  }
+
+  function stopTimer() {
+    if (timer) {
+      clearInterval(timer)
+      timer = undefined
+    }
+  }
+
+  function startTimer() {
+    stopTimer()
+    timer = setInterval(update, 2000)
+  }
 
   const attachWidget = (ctx: any) => {
     ctx.ui.setWidget("system-metrics", (tui: any, theme: any) => {
@@ -35,36 +53,32 @@ export default function (pi: ExtensionAPI) {
       currentConfig = { ...currentConfig, hidden } as typeof currentConfig
       saveConfig(currentConfig)
       if (hidden) {
+        stopTimer()
         ctx.ui.setWidget("system-metrics", undefined)
       } else {
         attachWidget(ctx)
-        requestRender?.()
+        update()
+        startTimer()
       }
     },
   })
 
   pi.on("session_start", async (_event, ctx) => {
     if (!ctx.hasUI) return
+    stopTimer()
     currentConfig = loadConfig()
     hidden = (currentConfig as { hidden?: boolean }).hidden ?? false
-    const collector = createMetricsCollector()
+    collector = createMetricsCollector()
 
     if (!hidden) {
       attachWidget(ctx)
+      update()
+      startTimer()
     }
-
-    const update = () => {
-      snapshot = collector.sample()
-      requestRender?.()
-    }
-
-    update()
-    timer = setInterval(update, 2000)
   })
 
   pi.on("session_shutdown", async (_event, ctx) => {
-    if (timer) clearInterval(timer)
-    timer = undefined
+    stopTimer()
     requestRender = undefined
     ctx.ui.setWidget("system-metrics", undefined)
   })
