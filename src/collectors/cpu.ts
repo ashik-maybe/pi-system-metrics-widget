@@ -3,8 +3,11 @@ import { cpus } from "node:os"
 import type { CpuSample } from "../types"
 
 export function parseCpuStat(text: string): CpuSample | null {
-  const line = text.split("\n").find((l) => l.startsWith("cpu "))
-  if (!line) return null
+  let start = text.startsWith("cpu ") ? 0 : text.indexOf("\ncpu ")
+  if (start === -1) return null
+  if (start > 0) start += 1
+  const end = text.indexOf("\n", start)
+  const line = text.slice(start, end === -1 ? text.length : end)
 
   const fields = line.trim().split(/\s+/).slice(1).map(Number)
   if (fields.length < 5) return null

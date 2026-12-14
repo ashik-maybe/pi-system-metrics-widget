@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test"
 import { createMetricsCollector } from "./metrics"
 import { parseMemInfo, readOsMemory } from "./collectors/memory"
+import { parseCpuStat } from "./collectors/cpu"
 
 describe("createMetricsCollector", () => {
   it("sample() has numeric at", () => {
@@ -36,6 +37,15 @@ describe("createMetricsCollector", () => {
 
     expect(readOsMemory()?.swapTotal).toBe(0)
     expect(readOsMemory()?.swapUsed).toBe(0)
+
+    const noAvailable = ["MemTotal: 1000 kB", "MemFree: 100 kB", "Buffers: 50 kB", "Cached: 200 kB"].join("\n")
+    expect(parseMemInfo(noAvailable)).toEqual({ total: 1024000, used: 665600, swapTotal: 0, swapUsed: 0 })
+  })
+
+  it("parseCpuStat finds the aggregate cpu line with or without preamble", () => {
+    expect(parseCpuStat("cpu  100 0 50 850 0 0 0\ncpu0 1 1 1 1 0 0 0\n")).toEqual({ total: 1000, idle: 850 })
+    expect(parseCpuStat("intr 0\ncpu  100 0 50 850 0 0 0\n")).toEqual({ total: 1000, idle: 850 })
+    expect(parseCpuStat("intr 0\nctxt 0\n")).toBeNull()
   })
 
   it("snapshot has exactly the snapshot keys including byte fields", () => {
