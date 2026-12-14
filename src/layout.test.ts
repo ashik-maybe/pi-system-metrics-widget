@@ -7,7 +7,10 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     at: Date.now(),
     cpuPercent: 42,
     memPercent: 50,
+    memUsed: 0,
+    memTotal: 0,
     swapTotal: 0,
+    swapUsed: 0,
     swapPercent: null,
     ...overrides,
   };
@@ -42,7 +45,7 @@ describe("buildLine", () => {
   test("narrow widths drop SWP first, then MEM, keeping CPU whole", () => {
     const snap = makeSnapshot({ swapTotal: 8000, swapPercent: 0 });
 
-    const medium = joined(buildLine(snap, 24));
+    const medium = joined(buildLine(snap, 40));
     expect(medium).toContain("CPU");
     expect(medium).toContain("MEM");
     expect(medium).not.toContain("SWP");
@@ -52,6 +55,21 @@ describe("buildLine", () => {
     expect(narrow).toContain("42%");
     expect(narrow).not.toContain("MEM");
     expect(narrow).not.toContain("SWP");
+  });
+
+  test("shows full used/total bytes for MEM and SWP", () => {
+    const snap = makeSnapshot({
+      memUsed: 2 * 1024 ** 3,
+      memTotal: 4 * 1024 ** 3,
+      swapTotal: 8 * 1024 ** 3,
+      swapUsed: 16 * 1024 ** 2,
+      swapPercent: 0,
+    });
+    const text = joined(buildLine(snap, 200));
+    expect(text).toContain("MEM 50%");
+    expect(text).toContain("2.0 GB / 4.0 GB");
+    expect(text).toContain("SWP 0%");
+    expect(text).toContain("16.0 MB / 8.0 GB");
   });
 
   test("joined length fits widths 20, 40, 80, 160", () => {

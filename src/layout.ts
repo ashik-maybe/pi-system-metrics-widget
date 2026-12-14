@@ -1,4 +1,4 @@
-import { formatPercent, thresholdCue } from "./format";
+import { formatBytes, formatPercent, thresholdCue } from "./format";
 import type { Snapshot } from "./types";
 
 export type Tone = "accent" | "muted" | "dim" | "warning" | "error";
@@ -20,15 +20,24 @@ function joinedLength(parts: Segment[]): number {
 export function buildLine(snapshot: Snapshot | null, width: number): Segment[] {
   const cpu = snapshot?.cpuPercent ?? null;
   const mem = snapshot?.memPercent ?? null;
+  const memUsed = snapshot?.memUsed ?? 0;
+  const memTotal = snapshot?.memTotal ?? 0;
   const swapTotal = snapshot?.swapTotal ?? 0;
+  const swapUsed = snapshot?.swapUsed ?? 0;
   const swap = snapshot?.swapPercent ?? null;
 
   const cells: Segment[][] = [
     [{ text: `CPU ${formatPercent(cpu)}${thresholdCue(cpu)}`, tone: toneForPercent(cpu) }],
-    [{ text: `MEM ${formatPercent(mem)}${thresholdCue(mem)}`, tone: toneForPercent(mem) }],
+    [
+      { text: `MEM ${formatPercent(mem)}${thresholdCue(mem)}`, tone: toneForPercent(mem) },
+      { text: ` ${formatBytes(memUsed)} / ${formatBytes(memTotal)}`, tone: "dim" },
+    ],
   ];
   if (swapTotal > 0) {
-    cells.push([{ text: `SWP ${formatPercent(swap)}${thresholdCue(swap)}`, tone: toneForPercent(swap) }]);
+    cells.push([
+      { text: `SWP ${formatPercent(swap)}${thresholdCue(swap)}`, tone: toneForPercent(swap) },
+      { text: ` ${formatBytes(swapUsed)} / ${formatBytes(swapTotal)}`, tone: "dim" },
+    ]);
   }
 
   const sep: Segment = { text: " · ", tone: "dim" };

@@ -38,9 +38,23 @@ describe("createMetricsCollector", () => {
     expect(readOsMemory()?.swapUsed).toBe(0)
   })
 
-  it("snapshot has exactly the keys at, cpuPercent, memPercent, swapTotal, and swapPercent", () => {
+  it("snapshot has exactly the snapshot keys including byte fields", () => {
     const snapshot = createMetricsCollector().sample()
-    expect(Object.keys(snapshot).sort()).toEqual(["at", "cpuPercent", "memPercent", "swapPercent", "swapTotal"])
+    expect(Object.keys(snapshot).sort()).toEqual([
+      "at",
+      "cpuPercent",
+      "memPercent",
+      "memTotal",
+      "memUsed",
+      "swapPercent",
+      "swapTotal",
+      "swapUsed",
+    ])
+    expect(snapshot.memUsed).toBeGreaterThanOrEqual(0)
+    expect(snapshot.memTotal).toBeGreaterThan(0)
+    expect(snapshot.memUsed).toBeLessThanOrEqual(snapshot.memTotal)
+    expect(snapshot.swapUsed).toBeGreaterThanOrEqual(0)
+    expect(snapshot.swapUsed).toBeLessThanOrEqual(snapshot.swapTotal)
   })
 
   it("swap fields are consistent: percent null without swap, 0-100 with swap", () => {

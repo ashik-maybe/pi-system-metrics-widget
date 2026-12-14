@@ -27,7 +27,10 @@ export function createMetricsCollector(): { sample(): Snapshot } {
         at: Date.now(),
         cpuPercent: cpuPercent === null ? null : clampPercent(cpuPercent),
         memPercent,
+        memUsed: memory?.used ?? 0,
+        memTotal: memory?.total ?? 0,
         swapTotal: memory?.swapTotal ?? 0,
+        swapUsed: memory?.swapUsed ?? 0,
         swapPercent,
       }
     },

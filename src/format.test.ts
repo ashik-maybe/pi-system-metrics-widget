@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { displaySignature, formatPercent, thresholdCue } from "./format"
+import { displaySignature, formatBytes, formatPercent, thresholdCue } from "./format"
 import type { Snapshot } from "./types"
 
 describe("format", () => {
@@ -31,6 +31,18 @@ describe("format", () => {
   it("thresholdCue(90)", () => {
     expect(thresholdCue(90)).toBe("!!")
   })
+
+  it("formatBytes(0)", () => {
+    expect(formatBytes(0)).toBe("0 B")
+  })
+
+  it("formatBytes(1024)", () => {
+    expect(formatBytes(1024)).toBe("1.0 KB")
+  })
+
+  it("formatBytes(null)", () => {
+    expect(formatBytes(null)).toBe("--")
+  })
 })
 
 function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
@@ -38,17 +50,26 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     at: 0,
     cpuPercent: 10,
     memPercent: 20,
+    memUsed: 1_000_000,
+    memTotal: 8_000_000,
     swapTotal: 0,
+    swapUsed: 0,
     swapPercent: null,
     ...overrides,
   }
 }
 
 describe("displaySignature", () => {
-  it("matches when percents differ below display resolution", () => {
-    const a = makeSnapshot({ cpuPercent: 10.2, memPercent: 20.3 })
-    const b = makeSnapshot({ cpuPercent: 10.4, memPercent: 20.4 })
+  it("matches when percents and bytes differ below display resolution", () => {
+    const a = makeSnapshot({ cpuPercent: 10.2, memPercent: 20.3, memUsed: 1_000_000 })
+    const b = makeSnapshot({ cpuPercent: 10.4, memPercent: 20.4, memUsed: 1_000_010 })
     expect(displaySignature(b)).toBe(displaySignature(a))
+  })
+
+  it("differs when formatted bytes change at the same percent", () => {
+    const a = makeSnapshot({ memUsed: 1_000_000 })
+    const b = makeSnapshot({ memUsed: 9_000_000 })
+    expect(displaySignature(b)).not.toBe(displaySignature(a))
   })
 
   it("differs when a threshold cue flips at the same rounded percent", () => {
